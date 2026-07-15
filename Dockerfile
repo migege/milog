@@ -1,41 +1,41 @@
-ARG HTTP_PROXY
-ARG HTTPS_PROXY
-ARG NO_PROXY
+# syntax=docker/dockerfile:1
 
-FROM library/golang AS builder
+ARG GO_IMAGE=golang:1.26.5-bookworm
 
-ENV APP_DIR $GOPATH/home/aib/projects/github.com/migege/milog
-RUN mkdir -p $APP_DIR
-WORKDIR $APP_DIR
+FROM ${GO_IMAGE} AS builder
 
-ADD . $APP_DIR
+ENV CGO_ENABLED=0 \
+    GOFLAGS="-buildvcs=false -mod=readonly" \
+    GOPROXY=https://goproxy.cn,direct \
+    GOSUMDB=sum.golang.google.cn \
+    GOTOOLCHAIN=local
 
-ENV HTTP_PROXY $HTTP_PROXY
-ENV HTTPS_PROXY $HTTPS_PROXY
-ENV NO_PROXY $NO_PROXY
+WORKDIR /workspace
 
-# Recompile the standard library without CGO
-RUN CGO_ENABLED=0 go install -a std
+COPY go.mod go.sum ./
+RUN go mod download
 
-# Compile the binary and statically link
-RUN cd $APP_DIR && \
-  CGO_ENABLED=0 \
-  go build -ldflags '-d -w -s'
+COPY . .
 
-ENV HTTP_PORT=
-ENV HTTPS_PORT=
-ENV NO_PROXY=
+ARG VERSION=dev
+ARG SOURCE_DATE_EPOCH=0
+RUN VERSION="${VERSION}" SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" \
+    /workspace/scripts/container-build.sh release
 
-FROM alpine:3.21.0 as prod
-ENV TZ Asia/Shanghai
-RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.cloud.tencent.com/g' /etc/apk/repositories \
-  && apk add ca-certificates \
-  && apk add tzdata && cp /usr/share/zoneinfo/${TZ} /etc/localtime && echo ${TZ} > /etc/localtime \
-  && rm -rf /var/cache/apk/*
+FROM scratch AS runtime
+
+ENV TZ=Asia/Shanghai
 WORKDIR /app
-COPY --from=builder /go/home/aib/projects/github.com/migege/milog/milog .
-COPY --from=builder /go/home/aib/projects/github.com/migege/milog/static ./static
-COPY --from=builder /go/home/aib/projects/github.com/migege/milog/views ./views
 
-EXPOSE 9900
-CMD ["./milog"]
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=builder /usr/share/zoneinfo/Asia/Shanghai /usr/share/zoneinfo/Asia/Shanghai
+COPY --from=builder /out/release/milog /app/milog
+COPY conf/app.conf /app/conf/app.conf
+COPY migrations /app/migrations
+COPY static /app/static
+COPY views /app/views
+
+USER 65532:65532
+EXPOSE 9001
+
+ENTRYPOINT ["/app/milog"]

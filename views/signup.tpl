@@ -7,6 +7,7 @@
     </div>
   {{else}}
     <form id="loginform" action="/login" method="post">
+      <input type="hidden" name="_xsrf" value="{{.XSRFToken}}" />
       <div class="form-group">
         <label for="user_login">Username</label>
         <input type="text" name="log" id="user_login" class="form-control" value="" size="20" placeholder="Username" />
@@ -17,13 +18,10 @@
       </div>
       <p class="submit">
         <button type="submit" id="loginsubmit" class="btn btn-success">Log In</button>
-        <input type="hidden" name="ts" id="logints" value="{{.TimeStamp}}" />
         <input type="hidden" name="redirect" id="loginredirect" value="{{.Refer}}" />
       </p>
       <p><span id="loginerror"></span></p>
     </form>
   {{end}}
   </div>
-<script type="text/javascript" src="/static/js/hmac-sha256.js"></script>
-<script type="text/javascript" src="/static/js/md5.js"></script>
 {{template "footer.tpl" .}}

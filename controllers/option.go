@@ -21,7 +21,7 @@ func (this *OptionController) setOptionsData(names *[]string) {
 
 func (this *OptionController) Basic() {
 	this.TplName = "option.tpl"
-	this.Data["PageTitle"] = fmt.Sprintf("Basic Options - Admin - %s", blogTitle)
+	this.Data["PageTitle"] = fmt.Sprintf("Basic Options - Admin - %s", this.blogTitle)
 
 	names := []string{
 		models.OPTION_BLOG_TITLE,
@@ -34,7 +34,11 @@ func (this *OptionController) Basic() {
 }
 
 func (this *OptionController) DoEdit() {
-	err := models.NewOptionModel().Save(this.Input())
+	input, err := this.Input()
+	if err != nil {
+		panic(err)
+	}
+	err = models.NewOptionModel().Save(input)
 	if err != nil {
 		panic(err)
 	}

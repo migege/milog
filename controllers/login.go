@@ -11,7 +11,7 @@ type LoginController struct {
 
 func (this *LoginController) Login() {
 	this.TplName = "login.tpl"
-	this.Data["PageTitle"] = fmt.Sprintf("Log In - %s", blogTitle)
+	this.Data["PageTitle"] = fmt.Sprintf("Log In - %s", this.blogTitle)
 	this.Data["Refer"] = this.Ctx.Input.Refer()
 }
 
@@ -22,8 +22,7 @@ func (this *LoginController) DoLogin() {
 	}{0, "success"}
 	username := this.GetString("log")
 	password := this.GetString("pwd")
-	ts := this.GetString("ts")
-	err := models.NewAuthorModel().Validate(ts, username, password)
+	err := models.NewAuthorModel().Validate(username, password)
 	if err == nil {
 		this.SetSession(SESS_NAME, username)
 	} else {
@@ -35,7 +34,9 @@ func (this *LoginController) DoLogin() {
 }
 
 func (this *LoginController) Logout() {
-	this.DelSession(SESS_NAME)
+	if err := this.DelSession(SESS_NAME); err != nil {
+		panic(err)
+	}
 	ret := struct {
 		Code    int
 		Message string

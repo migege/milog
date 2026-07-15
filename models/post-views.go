@@ -7,9 +7,10 @@ const (
 )
 
 type PostViews struct {
-	Post     *Post  `orm:"pk;rel(fk)"`
-	ViewedBy string `orm:"size(16)"`
-	Views    int    `orm:"default(0)"`
+	PostViewId int    `orm:"auto"`
+	Post       *Post  `orm:"rel(fk);on_delete(cascade)"`
+	ViewedBy   string `orm:"size(16)"`
+	Views      int    `orm:"default(0)"`
 }
 
 func (this *PostViews) TableName() string {
@@ -18,7 +19,7 @@ func (this *PostViews) TableName() string {
 
 func (this *PostViews) TableUnique() [][]string {
 	return [][]string{
-		[]string{"PostId", "ViewedBy"},
+		{"Post", "ViewedBy"},
 	}
 }
 

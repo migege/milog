@@ -1,0 +1,139 @@
+name: milog-build
+
+x-go-environment: &go-environment
+  CGO_ENABLED: "0"
+  GOFLAGS: -buildvcs=false -mod=readonly
+  GOPROXY: https://goproxy.cn,direct
+  GOSUMDB: sum.golang.google.cn
+  GOTOOLCHAIN: local
+  GOCACHE: /go-build-cache
+
+x-builder: &builder
+  image: golang:1.26.5-bookworm
+  working_dir: /workspace
+  environment:
+    <<: *go-environment
+    HOST_UID: ${HOST_UID:-1000}
+    HOST_GID: ${HOST_GID:-1000}
+    VERSION: ${VERSION:-dev}
+    SOURCE_DATE_EPOCH: ${SOURCE_DATE_EPOCH:-0}
+  volumes:
+    - .:/workspace:ro
+    - ./build:/out
+    - go-mod-cache:/go/pkg/mod
+    - go-build-cache:/go-build-cache
+  init: true
+
+x-test-environment: &test-environment
+  <<: *go-environment
+  HOST_UID: ${HOST_UID:-1000}
+  HOST_GID: ${HOST_GID:-1000}
+  VERSION: ${VERSION:-dev}
+  SOURCE_DATE_EPOCH: ${SOURCE_DATE_EPOCH:-0}
+  MILOG_TEST_DATABASE: "1"
+  MILOG_DB_HOST: database
+  MILOG_DB_PORT: "3306"
+  MILOG_DB_NAME: milog_test
+  MILOG_DB_USER: milog
+  MILOG_DB_PASSWORD: milog
+  MILOG_DB_CHARSET: utf8mb4
+
+x-test-volumes: &test-volumes
+  - .:/workspace:ro
+  - ./testdata/conf:/workspace/conf:ro
+  - ./testdata/conf:/workspace/tests/conf:ro
+  - ./build:/out
+  - go-mod-cache:/go/pkg/mod
+  - go-build-cache:/go-build-cache
+
+x-test-builder: &test-builder
+  <<: *builder
+  depends_on:
+    database:
+      condition: service_healthy
+  environment:
+    <<: *test-environment
+  volumes: *test-volumes
+
+services:
+  mod:
+    image: golang:1.26.5-bookworm
+    working_dir: /workspace
+    environment:
+      <<: *go-environment
+      GOFLAGS: -buildvcs=false
+    volumes:
+      - .:/workspace
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/go-build-cache
+    command: ["go", "mod", "tidy"]
+
+  format:
+    image: golang:1.26.5-bookworm
+    working_dir: /workspace
+    environment:
+      <<: *go-environment
+      GOFLAGS: -buildvcs=false
+    volumes:
+      - .:/workspace
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/go-build-cache
+    command: ["/workspace/scripts/container-build.sh", "format"]
+
+  debug:
+    <<: *builder
+    command: ["/workspace/scripts/container-build.sh", "debug"]
+
+  release:
+    <<: *builder
+    command: ["/workspace/scripts/container-build.sh", "release"]
+
+  test:
+    <<: *test-builder
+    command: ["/workspace/scripts/container-build.sh", "test"]
+
+  coverage:
+    <<: *test-builder
+    environment:
+      <<: *test-environment
+      COVERAGE_MIN: ${COVERAGE_MIN:-80.0}
+    command: ["/workspace/scripts/container-build.sh", "coverage"]
+
+  race:
+    <<: *test-builder
+    environment:
+      <<: *test-environment
+      CGO_ENABLED: "1"
+    command: ["/workspace/scripts/container-build.sh", "race"]
+
+  database:
+    image: mariadb:11.8.8
+    environment:
+      MARIADB_DATABASE: milog_test
+      MARIADB_USER: milog
+      MARIADB_PASSWORD: milog
+      MARIADB_ROOT_PASSWORD: root
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    tmpfs:
+      - /var/lib/mysql
+
+  vuln:
+    <<: *builder
+    command: ["/workspace/scripts/container-build.sh", "vuln"]
+
+  runtime:
+    image: milog:${VERSION:-dev}
+    build:
+      context: .
+      target: runtime
+      args:
+        VERSION: ${VERSION:-dev}
+        SOURCE_DATE_EPOCH: ${SOURCE_DATE_EPOCH:-0}
+
+volumes:
+  go-mod-cache:
+  go-build-cache:

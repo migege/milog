@@ -22,9 +22,6 @@ function reply(comment_id){
   $('#comment_parent_id').val(comment_id)
 }
 $('#loginform').submit(function(){
-  var msg=CryptoJS.MD5($('#user_login').val()+CryptoJS.MD5($('#user_pass').val()))
-  var sig=CryptoJS.HmacSHA256($('#logints').val()+msg,$('#user_login').val())
-  $('#user_pass').val(sig)
   $.ajax({
     url:$(this).attr('action'),
     type:$(this).attr('method'),
@@ -50,7 +47,8 @@ $('#loginform').submit(function(){
 function logout(){
   $.ajax({
     url:'/logout',
-    type:'get',
+    type:'post',
+    data:{_xsrf:$('meta[name="csrf-token"]').attr('content')},
     success:function(res){
       if(res.Code==0){
         window.location.href='/login'

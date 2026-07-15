@@ -1,12 +1,9 @@
 package models
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
 	"errors"
-	"fmt"
-	"strconv"
-	"time"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 const (
@@ -15,13 +12,14 @@ const (
 
 var (
 	ErrWrongUserOrPass = errors.New("error: wrong username or password")
-	ErrTimedOut        = errors.New("error: timed out")
 )
+
+const dummyPasswordHash = "$2a$10$7EqJtq98hPqEX7fNZaFWoO5uV84ma1d1tJbU5XhY6Bq0Q8bQ9yD1W"
 
 type Author struct {
 	AuthorId             int    `orm:"auto"`
 	AuthorName           string `orm:"unique;size(128)"`
-	AuthorPassword       string `orm:"size(64)"`
+	AuthorPassword       string `orm:"size(128)"`
 	AuthorMail           string `orm:"unique;size(128)"`
 	AuthorUrl            string `orm:"size(128)"`
 	AuthorRegisteredTime string `orm:"auto_now_add;type(datetime)"`
@@ -55,23 +53,14 @@ func (this *AuthorModel) ByName(name string) (*Author, error) {
 	return author, err
 }
 
-// the password is a signature actually, never use plain password
-func (this *AuthorModel) Validate(ts, name, password string) error {
-	now := time.Now().UnixNano()
-	tsn, err := strconv.ParseInt(ts, 10, 64)
-	if err != nil || now-tsn > 2*60*1000*1000*1000 {
-		return ErrTimedOut
-	}
-	o := ORM()
+func (this *AuthorModel) Validate(name, password string) error {
 	author := &Author{}
-	o.QueryTable(TABLE_NAME_AUTHOR).Filter("AuthorName", name).One(author)
-	// user exists
-	if author.AuthorName == name {
-		h := hmac.New(sha256.New, []byte(name))
-		fmt.Fprintf(h, "%s%s", ts, author.AuthorPassword)
-		if fmt.Sprintf("%02x", h.Sum(nil)) == password {
-			return nil
-		}
+	hash := dummyPasswordHash
+	if err := ORM().QueryTable(TABLE_NAME_AUTHOR).Filter("AuthorName", name).One(author); err == nil {
+		hash = author.AuthorPassword
+	}
+	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil && author.AuthorName == name {
+		return nil
 	}
 	return ErrWrongUserOrPass
 }

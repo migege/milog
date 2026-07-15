@@ -1,10 +1,11 @@
 package models
 
 import (
+	"fmt"
 	"strconv"
 	"time"
 
-	"github.com/astaxie/beego/orm"
+	"github.com/beego/beego/v2/client/orm"
 )
 
 const (
@@ -83,23 +84,21 @@ func (this *CommentModel) Latest(limit int) ([]*Comment, error) {
 }
 
 func (this *CommentModel) AddComment(comment *Comment) (int64, error) {
-	o := ORM()
-	o.Begin()
-	comment_id, err := o.Insert(comment)
-	if err == nil {
-		// adding comment count of the post
-		_, err := o.QueryTable(TABLE_NAME_POST).Filter("PostId", comment.Post.PostId).Update(orm.Params{
+	var commentID int64
+	err := inTransaction(func(tx orm.TxOrmer) error {
+		var err error
+		commentID, err = tx.Insert(comment)
+		if err != nil {
+			return fmt.Errorf("insert comment: %w", err)
+		}
+
+		_, err = tx.QueryTable(TABLE_NAME_POST).Filter("PostId", comment.Post.PostId).Update(orm.Params{
 			"CommentCount": orm.ColValue(orm.ColAdd, 1),
 		})
 		if err != nil {
-			// error adding count
-			o.Rollback()
-		} else {
-			o.Commit()
+			return fmt.Errorf("increment post comment count: %w", err)
 		}
-	} else {
-		// error adding comment
-		o.Rollback()
-	}
-	return comment_id, err
+		return nil
+	})
+	return commentID, err
 }

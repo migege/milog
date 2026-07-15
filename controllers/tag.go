@@ -3,7 +3,7 @@ package controllers
 import (
 	"fmt"
 
-	"github.com/astaxie/beego/utils/pagination"
+	"github.com/beego/beego/v2/server/web/pagination"
 	"github.com/migege/milog/models"
 )
 
@@ -19,9 +19,9 @@ func (this *TagController) ByName() {
 	if err != nil {
 		panic(err)
 	}
-	paginator := pagination.SetPaginator(this.Ctx, postsPerPage, post_count)
+	paginator := pagination.SetPaginator(this.Ctx, this.postsPerPage, post_count)
 
-	posts, err := models.NewPostModel().ByTagName(tag_name, "-PostId", paginator.Offset(), postsPerPage, false, true, true)
+	posts, err := models.NewPostModel().ByTagName(tag_name, "-PostId", paginator.Offset(), this.postsPerPage, false, true, true)
 	if err != nil {
 		this.Abort("404")
 	}
@@ -32,6 +32,6 @@ func (this *TagController) ByName() {
 
 	if tag, err := models.NewTagModel().BySlug(tag_name); err == nil {
 		this.Data["Content"] = fmt.Sprintf("Tag - %s", tag.TagName)
-		this.Data["PageTitle"] = fmt.Sprintf("%s - Tag - %s", tag.TagName, blogTitle)
+		this.Data["PageTitle"] = fmt.Sprintf("%s - Tag - %s", tag.TagName, this.blogTitle)
 	}
 }

@@ -2,16 +2,18 @@ package controllers
 
 import (
 	"errors"
+	"net/http"
 	"strconv"
 
-	"github.com/astaxie/beego/cache"
-	"github.com/astaxie/beego/utils/captcha"
+	"github.com/beego/beego/v2/client/cache"
+	"github.com/beego/beego/v2/server/web/captcha"
 	"github.com/migege/milog/models"
 	"github.com/migege/milog/plugins"
 )
 
 var (
-	cpt *captcha.Captcha
+	cpt           *captcha.Captcha
+	verifyCaptcha = func(request *http.Request) bool { return cpt.VerifyReq(request) }
 )
 
 func init() {
@@ -24,7 +26,7 @@ type CommentController struct {
 }
 
 func (this *CommentController) DoAddComment() {
-	if cpt.VerifyReq(this.Ctx.Request) != true {
+	if !verifyCaptcha(this.Ctx.Request) {
 		panic(errors.New("error: human test"))
 	}
 
@@ -37,13 +39,17 @@ func (this *CommentController) DoAddComment() {
 		panic(err)
 	}
 
-	post_id := this.Input().Get("post_id")
+	input, err := this.Input()
+	if err != nil {
+		panic(err)
+	}
+	post_id := input.Get("post_id")
 	int_post_id, _ := strconv.Atoi(post_id)
 	if int_post_id == 0 {
 		this.StopRun()
 	}
 
-	comment_parent_id := this.Input().Get("comment_parent_id")
+	comment_parent_id := input.Get("comment_parent_id")
 	int_comment_parent_id, _ := strconv.Atoi(comment_parent_id)
 
 	comment := models.NewComment()

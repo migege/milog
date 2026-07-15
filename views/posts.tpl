@@ -4,7 +4,7 @@
       <h1><a href="/post/{{.PostSlug}}">{{.PostTitle}}</a></h1>
     </div>
     <div class="post-body">
-      {{str2html .PostContent}}
+      {{.SafeContent}}
     </div>
     <div class="post-footer">
       <span class="label label-default"><a href="/author/{{.Author.AuthorName}}">{{.Author.DisplayName}}</a> posted @ {{.PostTime}}</span>

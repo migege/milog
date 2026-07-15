@@ -1,57 +1,57 @@
 package routers
 
 import (
-	"github.com/astaxie/beego"
+	"github.com/beego/beego/v2/server/web"
 	"github.com/migege/milog/controllers"
 )
 
 func init() {
 	// home
-	beego.Router("/", &controllers.MainController{})
+	web.Router("/", &controllers.MainController{})
 
 	// feed
-	beego.Router("/rss", &controllers.FeedController{}, "get:RSS")
-	beego.Router("/feed", &controllers.FeedController{}, "get:RSS")
+	web.Router("/rss", &controllers.FeedController{}, "get:RSS")
+	web.Router("/feed", &controllers.FeedController{}, "get:RSS")
 
 	// authors
-	beego.Router("/author/:id([0-9]+)", &controllers.AuthorController{}, "get:ById")
-	beego.Router("/author/:name", &controllers.AuthorController{}, "get:ByName")
+	web.Router("/author/:name", &controllers.AuthorController{}, "get:ByName")
+	web.Router("/author/:id:int", &controllers.AuthorController{}, "get:ById")
 
 	// comments
-	beego.Router("/comments-add", &controllers.CommentController{}, "post:DoAddComment")
+	web.Router("/comments-add", &controllers.CommentController{}, "post:DoAddComment")
 
 	// login/logout
-	beego.Router("/login", &controllers.LoginController{}, "get:Login")
-	beego.Router("/login", &controllers.LoginController{}, "post:DoLogin")
-	beego.Router("/logout", &controllers.LoginController{}, "get:Logout")
+	web.Router("/login", &controllers.LoginController{}, "get:Login")
+	web.Router("/login", &controllers.LoginController{}, "post:DoLogin")
+	web.Router("/logout", &controllers.LoginController{}, "post:Logout")
 
 	// signup
-	beego.Router("/signup", &controllers.AuthorController{}, "get:Signup")
+	web.Router("/signup", &controllers.AuthorController{}, "get:Signup")
 
 	// tags
-	beego.Router("/tag/:tag([\\w\\-]+)", &controllers.TagController{}, "get:ByName")
+	web.Router("/tag/:tag([\\w\\-]+)", &controllers.TagController{}, "get:ByName")
 
 	// search
-	beego.Router("/search/:term", &controllers.SearchController{}, "get:Search")
+	web.Router("/search/:term", &controllers.SearchController{}, "get:Search")
 
 	// posts
-	beego.Router("/post/:id([0-9]+)", &controllers.PostController{}, "get:ById")
-	beego.Router("/post/:slug", &controllers.PostController{}, "get:BySlug")
+	web.Router("/post/:slug", &controllers.PostController{}, "get:BySlug")
+	web.Router("/post/:id:int", &controllers.PostController{}, "get:ById")
 
 	///////////////////////////////////////////////////////////////////
 	// admin pages begin
-	beego.Router("/admin", &controllers.AdminController{})
+	web.Router("/admin", &controllers.AdminController{})
 
-	beego.Router("/admin/options", &controllers.OptionController{}, "get:Basic")
-	beego.Router("/admin/option-edit", &controllers.OptionController{}, "post:DoEdit")
+	web.Router("/admin/options", &controllers.OptionController{}, "get:Basic")
+	web.Router("/admin/option-edit", &controllers.OptionController{}, "post:DoEdit")
 
-	beego.Router("/admin/posts", &controllers.AdminController{}, "get:AllPosts")
-	beego.Router("/admin/post-new", &controllers.AdminController{}, "get:PostNew")
-	beego.Router("/admin/post-new", &controllers.AdminController{}, "post:DoPostNew")
-	beego.Router("/admin/post-edit/:id([0-9]+)", &controllers.AdminController{}, "get:PostEdit")
-	beego.Router("/admin/post-edit", &controllers.AdminController{}, "post:DoPostEdit")
-	beego.Router("/admin/post-delete/:id([0-9]+)", &controllers.AdminController{}, "get:PostDelete")
-	beego.Router("/admin/post-restore/:id([0-9]+)", &controllers.AdminController{}, "get:PostRestore")
+	web.Router("/admin/posts", &controllers.AdminController{}, "get:AllPosts")
+	web.Router("/admin/post-new", &controllers.AdminController{}, "get:PostNew")
+	web.Router("/admin/post-new", &controllers.AdminController{}, "post:DoPostNew")
+	web.Router("/admin/post-edit/:id:int", &controllers.AdminController{}, "get:PostEdit")
+	web.Router("/admin/post-edit", &controllers.AdminController{}, "post:DoPostEdit")
+	web.Router("/admin/post-delete/:id:int", &controllers.AdminController{}, "post:PostDelete")
+	web.Router("/admin/post-restore/:id:int", &controllers.AdminController{}, "post:PostRestore")
 	// admin pages end
 	///////////////////////////////////////////////////////////////////
 }

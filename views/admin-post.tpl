@@ -1,6 +1,7 @@
 {{template "header.tpl" .}}
   <div class="col-xs-12 col-md-9" id="admin-content">
     <form id="post-form" action="{{if .Post}}/admin/post-edit{{else}}/admin/post-new{{end}}" method="post">
+      <input type="hidden" name="_xsrf" value="{{.XSRFToken}}" />
       <div class="form-group post-form-header post-form-field">
         <h1><input class="form-control" type="text" name="post-title" placeholder="Enter title here..." value="{{.Post.PostTitle}}" /></h1>
       </div>
@@ -37,10 +38,10 @@
         <input type="hidden" id="post-content" name="post-content" value="" />
         {{if .Post.PostId}}
           {{if eq .Post.PostStatus -1}}
-        <a class="btn btn-warning pull-right" href="/admin/post-restore/{{.Post.PostId}}">Restore</a>
+        <button class="btn btn-warning pull-right" type="submit" formnovalidate formaction="/admin/post-restore/{{.Post.PostId}}" formmethod="post">Restore</button>
           {{end}}
           {{if eq .Post.PostStatus 0}}
-        <a class="btn btn-danger pull-right" href="/admin/post-delete/{{.Post.PostId}}">Delete</a>
+        <button class="btn btn-danger pull-right" type="submit" formnovalidate formaction="/admin/post-delete/{{.Post.PostId}}" formmethod="post">Delete</button>
           {{end}}
         {{end}}
       </p>

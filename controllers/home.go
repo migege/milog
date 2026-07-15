@@ -3,7 +3,7 @@ package controllers
 import (
 	"fmt"
 
-	"github.com/astaxie/beego/utils/pagination"
+	"github.com/beego/beego/v2/server/web/pagination"
 	"github.com/migege/milog/models"
 )
 
@@ -16,9 +16,9 @@ func (this *MainController) Get() {
 	if err != nil {
 		panic(err)
 	}
-	paginator := pagination.SetPaginator(this.Ctx, postsPerPage, post_count)
+	paginator := pagination.SetPaginator(this.Ctx, this.postsPerPage, post_count)
 
-	posts, err := models.NewPostModel().Offset("", nil, "-PostId", paginator.Offset(), postsPerPage, false, true, true)
+	posts, err := models.NewPostModel().Offset("", nil, "-PostId", paginator.Offset(), this.postsPerPage, false, true, true)
 	if err != nil {
 		panic(err)
 	}
@@ -27,6 +27,6 @@ func (this *MainController) Get() {
 	this.SetPostViews(posts)
 	this.LoadSidebar([]string{"LatestComments", "MostPopular", "Links", "TagCloud"})
 
-	this.Data["PageTitle"] = fmt.Sprintf("%s %s", blogTitle, blogDesc)
+	this.Data["PageTitle"] = fmt.Sprintf("%s %s", this.blogTitle, this.blogDesc)
 	this.TplName = "home.tpl"
 }

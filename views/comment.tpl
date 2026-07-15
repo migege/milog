@@ -21,6 +21,7 @@
     <h3>Leave a Reply</h3>
     {{if .Post.CommentStatus}}
     <form action="/comments-add" method="post" id="commentform" class="row col-md-8">
+      <input type="hidden" name="_xsrf" value="{{.XSRFToken}}" />
       {{if not .LoggedUser}}
       <div class="form-group">
         <label for="comment-author" class="control-label">Name</label>

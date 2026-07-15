@@ -1,0 +1,8 @@
+.git
+.gitignore
+build
+conf/db.conf
+conf/cache.conf
+milog
+*.log
+.DS_Store

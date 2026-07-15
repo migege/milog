@@ -12,7 +12,7 @@ type SearchController struct {
 
 func (this *SearchController) doSearch(term string) {
 	this.TplName = "home.tpl"
-	this.Data["PageTitle"] = fmt.Sprintf("Search: %s - %s", term, blogTitle)
+	this.Data["PageTitle"] = fmt.Sprintf("Search: %s - %s", term, this.blogTitle)
 	this.Data["Content"] = fmt.Sprintf("Search - %s", term)
 
 	if posts, err := models.NewSearchModel().Search(term); err == nil {

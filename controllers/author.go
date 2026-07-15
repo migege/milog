@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/astaxie/beego/utils/pagination"
+	"github.com/beego/beego/v2/server/web/pagination"
 	"github.com/migege/milog/models"
 )
 
@@ -28,10 +28,10 @@ func (this *AuthorController) ByName() {
 	author_name := this.Ctx.Input.Param(":name")
 
 	if post_count, err := models.NewPostModel().Count("Author__AuthorName", author_name); err == nil {
-		paginator := pagination.SetPaginator(this.Ctx, postsPerPage, post_count)
+		paginator := pagination.SetPaginator(this.Ctx, this.postsPerPage, post_count)
 		if author, err := models.NewAuthorModel().ByName(author_name); err == nil {
 			this.Data["Author"] = author
-			posts, err := models.NewPostModel().ByAuthorId(author.AuthorId, "-PostId", paginator.Offset(), postsPerPage, false, true, true)
+			posts, err := models.NewPostModel().ByAuthorId(author.AuthorId, "-PostId", paginator.Offset(), this.postsPerPage, false, true, true)
 			if err != nil {
 				panic(err)
 			}
@@ -40,7 +40,7 @@ func (this *AuthorController) ByName() {
 			this.LoadSidebar([]string{"LatestComments", "MostPopular"})
 
 			this.Data["Posts"] = posts
-			this.Data["PageTitle"] = fmt.Sprintf("%s - Author - %s", author.DisplayName, blogTitle)
+			this.Data["PageTitle"] = fmt.Sprintf("%s - Author - %s", author.DisplayName, this.blogTitle)
 		} else {
 			this.Abort("404")
 		}
@@ -51,5 +51,5 @@ func (this *AuthorController) ByName() {
 
 func (this *AuthorController) Signup() {
 	this.TplName = "signup.tpl"
-	this.Data["PageTitle"] = fmt.Sprintf("Sign Up - %s", blogTitle)
+	this.Data["PageTitle"] = fmt.Sprintf("Sign Up - %s", this.blogTitle)
 }

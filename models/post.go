@@ -3,14 +3,18 @@ package models
 import (
 	"errors"
 	"fmt"
+	"html/template"
 	"time"
 
-	"github.com/astaxie/beego/orm"
+	"github.com/beego/beego/v2/client/orm"
+	"github.com/microcosm-cc/bluemonday"
 )
 
 const (
 	TABLE_NAME_POST = "t_posts"
 )
+
+var postContentPolicy = bluemonday.UGCPolicy()
 
 type Post struct {
 	PostId           int    `orm:"auto"`
@@ -43,6 +47,10 @@ func (this *Post) TableName() string {
 
 func (this *Post) PostLink() string {
 	return fmt.Sprintf("/post/%s", this.PostSlug)
+}
+
+func (this *Post) SafeContent() template.HTML {
+	return template.HTML(postContentPolicy.Sanitize(this.PostContent))
 }
 
 func (this *Post) Update(cols ...string) error {
@@ -169,37 +177,32 @@ func (this *PostModel) ByTagName(tag_name, orderby string, offset, limit int, ar
 }
 
 func (this *PostModel) PostNew(post *Post) (int64, error) {
-	o := ORM()
-	o.Begin()
-	post_id, err := o.Insert(post)
-	if err != nil {
-		// error inserting post
-		o.Rollback()
-	} else {
-		if len(post.Tags) > 0 {
-			m2m := o.QueryM2M(post, "Tags")
-			NewTagModel().AddTags(post.Tags)
-			_, err = m2m.Add(post.Tags)
-			if err != nil {
-				// error adding tags
-				o.Rollback()
-			} else {
-				// ok
-				o.Commit()
-			}
-		} else {
-			// no tags to add
-			o.Commit()
+	post.Tags = normalizeTags(post.Tags)
+	var postID int64
+	err := inTransaction(func(tx orm.TxOrmer) error {
+		var err error
+		postID, err = tx.Insert(post)
+		if err != nil {
+			return fmt.Errorf("insert post: %w", err)
 		}
-	}
-	return post_id, err
+		if len(post.Tags) > 0 {
+			m2m := tx.QueryM2M(post, "Tags")
+			if err = NewTagModel().addTags(tx, post.Tags); err != nil {
+				return fmt.Errorf("add post tags: %w", err)
+			}
+			if _, err = m2m.Add(post.Tags); err != nil {
+				return fmt.Errorf("add post tag relationships: %w", err)
+			}
+		}
+		return nil
+	})
+	return postID, err
 }
 
 func (this *PostModel) PostEdit(post *Post) error {
-	o := ORM()
-	o.Begin()
-	_, err := o.QueryTable(TABLE_NAME_POST).Filter("PostId", post.PostId).Update(
-		orm.Params{
+	post.Tags = normalizeTags(post.Tags)
+	return inTransaction(func(tx orm.TxOrmer) error {
+		_, err := tx.QueryTable(TABLE_NAME_POST).Filter("PostId", post.PostId).Update(orm.Params{
 			"CommentStatus":    post.CommentStatus,
 			"PostTitle":        post.PostTitle,
 			"PostSlug":         post.PostSlug,
@@ -207,37 +210,21 @@ func (this *PostModel) PostEdit(post *Post) error {
 			"PostContentMd":    post.PostContentMd,
 			"PostModifiedTime": post.PostModifiedTime,
 		})
-	if err != nil {
-		// error updating post
-		o.Rollback()
-	} else {
 		if err != nil {
-			// error inserting tags
-			o.Rollback()
-		} else {
-			m2m := o.QueryM2M(post, "Tags")
-			_, err = m2m.Clear()
-			if err != nil {
-				// error clearing tags
-				o.Rollback()
-			} else {
-				if len(post.Tags) > 0 {
-					NewTagModel().AddTags(post.Tags)
-					_, err = m2m.Add(post.Tags)
-					if err != nil {
-						// error adding tags
-						o.Rollback()
-					} else {
-						// ok
-						o.Commit()
-					}
-				} else {
-					// no tags to add
-					o.Commit()
-				}
+			return fmt.Errorf("update post: %w", err)
+		}
+		if err = NewTagModel().addTags(tx, post.Tags); err != nil {
+			return fmt.Errorf("add post tags: %w", err)
+		}
+		m2m := tx.QueryM2M(post, "Tags")
+		if _, err = m2m.Clear(); err != nil {
+			return fmt.Errorf("clear post tag relationships: %w", err)
+		}
+		if len(post.Tags) > 0 {
+			if _, err = m2m.Add(post.Tags); err != nil {
+				return fmt.Errorf("add post tag relationships: %w", err)
 			}
 		}
-	}
-
-	return err
+		return nil
+	})
 }

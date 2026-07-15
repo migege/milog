@@ -1,10 +1,11 @@
 package models
 
 import (
+	"fmt"
 	"net/url"
 	"strconv"
 
-	"github.com/astaxie/beego/orm"
+	"github.com/beego/beego/v2/client/orm"
 )
 
 const (
@@ -77,19 +78,17 @@ func (this *OptionModel) Names(names *[]string) map[string]*Option {
 }
 
 func (this *OptionModel) Save(data url.Values) error {
-	o := ORM()
-	o.Begin()
-	for k := range data {
-		if v := data.Get(k); v != "" {
-			_, err := o.QueryTable(TABLE_NAME_OPTION).Filter("OptionName", k).Update(orm.Params{
-				"OptionValue": v,
-			})
-			if err != nil {
-				o.Rollback()
-				return err
+	return inTransaction(func(tx orm.TxOrmer) error {
+		for k := range data {
+			if v := data.Get(k); v != "" {
+				_, err := tx.QueryTable(TABLE_NAME_OPTION).Filter("OptionName", k).Update(orm.Params{
+					"OptionValue": v,
+				})
+				if err != nil {
+					return fmt.Errorf("save option %q: %w", k, err)
+				}
 			}
 		}
-	}
-	o.Commit()
-	return nil
+		return nil
+	})
 }

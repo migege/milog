@@ -16,7 +16,7 @@ func (this *PostController) setPost(post *models.Post) {
 	this.TplName = "post.tpl"
 	this.Data["Author"] = post.Author
 	this.Data["Post"] = post
-	this.Data["PageTitle"] = fmt.Sprintf("%s - %s", post.PostTitle, blogTitle)
+	this.Data["PageTitle"] = fmt.Sprintf("%s - %s", post.PostTitle, this.blogTitle)
 
 	this.LoadSidebar([]string{"LatestComments", "MostPopular", "TagCloud"})
 

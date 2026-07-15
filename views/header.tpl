@@ -3,6 +3,7 @@
 <head>
   <title>{{.PageTitle}}</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{.XSRFToken}}">
   <script type="text/javascript" src="/static/js/jquery.min.js"></script>
   <link rel="shortcut icon" type="image/x-icon" href="/static/favicon.ico" />
   <link type="text/css" rel="stylesheet" href="/static/css/bootstrap.min.css" />

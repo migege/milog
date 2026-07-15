@@ -2,7 +2,6 @@ package cache
 
 import (
 	"fmt"
-	"reflect"
 	"time"
 
 	"gopkg.in/redis.v3"
@@ -25,8 +24,8 @@ func (this *RedisCache) Set(k string, v interface{}, ex time.Duration) error {
 }
 
 func (this *RedisCache) Get(k string, def interface{}) interface{} {
-	switch reflect.TypeOf(def).String() {
-	case "int64":
+	switch def.(type) {
+	case int64:
 		if v, err := this.Client.Get(k).Int64(); err == nil {
 			return v
 		} else {

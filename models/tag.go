@@ -3,6 +3,8 @@ package models
 import (
 	"fmt"
 	"strings"
+
+	"github.com/beego/beego/v2/client/orm"
 )
 
 const (
@@ -26,7 +28,28 @@ func (this *Tag) TableName() string {
 }
 
 func (this *Tag) formatSlug() {
-	this.TagSlug = strings.Replace(strings.ToLower(this.TagName), " ", "-", -1)
+	this.TagName = strings.TrimSpace(this.TagName)
+	this.TagSlug = strings.ToLower(strings.Join(strings.Fields(this.TagName), "-"))
+}
+
+func normalizeTags(tags []*Tag) []*Tag {
+	normalized := make([]*Tag, 0, len(tags))
+	seen := make(map[string]struct{}, len(tags))
+	for _, tag := range tags {
+		if tag == nil {
+			continue
+		}
+		tag.formatSlug()
+		if tag.TagSlug == "" {
+			continue
+		}
+		if _, exists := seen[tag.TagSlug]; exists {
+			continue
+		}
+		seen[tag.TagSlug] = struct{}{}
+		normalized = append(normalized, tag)
+	}
+	return normalized
 }
 
 type TagRelationship struct {
@@ -41,7 +64,7 @@ func (this *TagRelationship) TableName() string {
 
 func (this *TagRelationship) TableUnique() [][]string {
 	return [][]string{
-		[]string{"PostId", "TagId"},
+		{"Post", "Tag"},
 	}
 }
 
@@ -59,15 +82,18 @@ func (this *TagModel) BySlug(tag_slug string) (*Tag, error) {
 	return tag, err
 }
 
-func (this *TagModel) AddTags(tags []*Tag) {
-	o := ORM()
-	for _, tag := range tags {
-		if tag == nil {
-			continue
-		}
+func (this *TagModel) AddTags(tags []*Tag) error {
+	return this.addTags(ORM(), tags)
+}
+
+func (this *TagModel) addTags(o orm.QueryExecutor, tags []*Tag) error {
+	for _, tag := range normalizeTags(tags) {
 		tag.formatSlug()
-		o.ReadOrCreate(tag, "TagSlug")
+		if _, _, err := o.ReadOrCreate(tag, "TagSlug"); err != nil {
+			return err
+		}
 	}
+	return nil
 }
 
 func (this *TagModel) AllTags() ([]*Tag, error) {

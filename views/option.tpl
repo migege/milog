@@ -1,6 +1,7 @@
 {{template "header.tpl" .}}
   <div class="col-xs-12 col-md-9" id="admin-content">
     <form action="/admin/option-edit" method="post">
+      <input type="hidden" name="_xsrf" value="{{.XSRFToken}}" />
       {{range .Options}}
       <div class="form-group">
         <label for="opt_{{.OptionName}}">{{if .OptionDesc}}{{.OptionDesc}}{{else}}{{.OptionName}}{{end}}</label>

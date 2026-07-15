@@ -16,10 +16,24 @@ func SphinxClient() *sphinx.Client {
 }
 
 type SearchModel struct {
+	newClient func() searchClient
+	posts     postIDFinder
 }
 
 func NewSearchModel() *SearchModel {
-	return &SearchModel{}
+	return &SearchModel{
+		newClient: func() searchClient { return SphinxClient() },
+		posts:     NewPostModel(),
+	}
+}
+
+type searchClient interface {
+	Query(query, index, comment string) (*sphinx.Result, error)
+	Close() error
+}
+
+type postIDFinder interface {
+	IdIn(id []int, args ...interface{}) ([]*Post, error)
 }
 
 type WeightedPost struct {
@@ -46,7 +60,7 @@ func (s ByWeight) Less(i, j int) bool {
 }
 
 func (this *SearchModel) Search(term string) ([]*Post, error) {
-	sc := SphinxClient()
+	sc := this.newClient()
 	defer sc.Close()
 
 	res, err := sc.Query(term, "", "")
@@ -65,7 +79,7 @@ func (this *SearchModel) Search(term string) ([]*Post, error) {
 		return nil, errors.New("no search results.")
 	}
 
-	posts, err := NewPostModel().IdIn(post_id, false, true, true)
+	posts, err := this.posts.IdIn(post_id, false, true, true)
 	if err == nil {
 		var weighted WeightedPosts
 		for _, post := range posts {

@@ -20,5 +20,5 @@ func (this *AdminController) Prepare() {
 
 func (this *AdminController) Get() {
 	this.TplName = "admin.tpl"
-	this.Data["PageTitle"] = fmt.Sprintf("%s - Admin - %s", this.loggedUser.DisplayName, blogTitle)
+	this.Data["PageTitle"] = fmt.Sprintf("%s - Admin - %s", this.loggedUser.DisplayName, this.blogTitle)
 }

@@ -3,7 +3,7 @@ package cache
 import (
 	"time"
 
-	"github.com/astaxie/beego"
+	"github.com/beego/beego/v2/server/web"
 )
 
 var (
@@ -20,10 +20,10 @@ type Cache interface {
 }
 
 func init() {
-	cacheengine := beego.AppConfig.String("cacheengine")
-	cachehost := beego.AppConfig.String("cachehost")
-	cacheport := beego.AppConfig.String("cacheport")
-	cachedb, _ := beego.AppConfig.Int64("cachedb")
+	cacheengine := web.AppConfig.DefaultString("cacheengine", "")
+	cachehost := web.AppConfig.DefaultString("cachehost", "")
+	cacheport := web.AppConfig.DefaultString("cacheport", "")
+	cachedb := web.AppConfig.DefaultInt64("cachedb", 0)
 
 	switch cacheengine {
 	case "redis":

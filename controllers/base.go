@@ -4,33 +4,27 @@ import (
 	"fmt"
 	"net/url"
 	"runtime"
-	"strconv"
 	"time"
 
-	"github.com/astaxie/beego"
+	"github.com/beego/beego/v2/server/web"
 	"github.com/migege/milog/models"
 )
 
-var (
+type BaseController struct {
+	web.Controller
+	loggedUser   *models.Author
+	startTime    time.Time
 	blogTitle    string
 	blogDesc     string
-	blogUrl      string
+	blogURL      string
 	postsPerPage int
-)
-
-type BaseController struct {
-	beego.Controller
-	loggedUser *models.Author
-	startTime  time.Time
-}
-
-func init() {
 }
 
 func (this *BaseController) Prepare() {
 	this.startTime = time.Now()
-	ts := strconv.FormatInt(time.Now().UnixNano(), 10)
-	this.Data["TimeStamp"] = ts
+	if web.BConfig.WebConfig.EnableXSRF {
+		this.Data["XSRFToken"] = this.XSRFToken()
+	}
 
 	options := models.NewOptionModel().Names(&[]string{
 		models.OPTION_BLOG_TITLE,
@@ -38,18 +32,18 @@ func (this *BaseController) Prepare() {
 		models.OPTION_BLOG_URL,
 		models.OPTION_POSTS_PER_PAGE,
 	})
-	blogTitle = options[models.OPTION_BLOG_TITLE].OptionValue
-	blogDesc = options[models.OPTION_BLOG_DESC].OptionValue
-	blogUrl = options[models.OPTION_BLOG_URL].OptionValue
-	if postsPerPage, _ = options[models.OPTION_POSTS_PER_PAGE].GetInt(); postsPerPage < 1 {
-		postsPerPage = 10
+	this.blogTitle = options[models.OPTION_BLOG_TITLE].OptionValue
+	this.blogDesc = options[models.OPTION_BLOG_DESC].OptionValue
+	this.blogURL = options[models.OPTION_BLOG_URL].OptionValue
+	if this.postsPerPage, _ = options[models.OPTION_POSTS_PER_PAGE].GetInt(); this.postsPerPage < 1 {
+		this.postsPerPage = 10
 	}
 
-	this.Data["BlogTitle"] = blogTitle
-	this.Data["BlogDesc"] = blogDesc
-	this.Data["BlogUrl"] = blogUrl
+	this.Data["BlogTitle"] = this.blogTitle
+	this.Data["BlogDesc"] = this.blogDesc
+	this.Data["BlogUrl"] = this.blogURL
 
-	if u, err := url.Parse(blogUrl); err == nil {
+	if u, err := url.Parse(this.blogURL); err == nil {
 		this.Data["BlogHost"] = u.Host
 	}
 
